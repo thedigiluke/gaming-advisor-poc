@@ -1,44 +1,48 @@
 from mcp.server import MCPServer
-from .models import SearchRequest, RecommendationRequest
 from . import services
 
-mcp=MCPServer(
+mcp = MCPServer(
     "Gaming Advisor",
-    instructions="PlayStation discovery POC using synthetic fixtures. Prices are examples, not current store prices. No PSN personal data is available."
+    instructions=(
+        "Gaming Advisor is a PSN user-context data provider. It exposes normalized "
+        "library, wishlist and trophy data to the host AI assistant. The host AI "
+        "assistant (ChatGPT or Claude) owns all reasoning and recommendations. "
+        "This POC uses synthetic fixtures; no real PSN account is connected. "
+        "Playtime retrieval is not yet integrated or verified."
+    ),
 )
 
 @mcp.tool()
-def search_games(query: str | None=None,platforms: list[str] | None=None,genres: list[str] | None=None,
-                 release_year_from: int | None=None,release_year_to: int | None=None,
-                 region: str="IT",locale: str="it-IT",limit: int=10) -> dict:
-    """Search the synthetic PlayStation catalog by title and filters."""
-    req=SearchRequest(query=query,platforms=platforms or [],genres=genres or[],
-      release_year_from=release_year_from,release_year_to=release_year_to,
-      region=region,locale=locale,limit=limit)
-    return services.search_games(req)
+def get_psn_context() -> dict:
+    """Return a consolidated PSN account context and data-coverage status."""
+    return services.get_psn_context()
 
 @mcp.tool()
-def get_game_details(game_id: str,region: str="IT",locale: str="it-IT") -> dict:
-    """Get normalized details for a game by Gaming Advisor ID."""
-    return services.get_game_details(game_id,region,locale) or {"error":{"code":"GAME_NOT_FOUND","message":"Game not found"}}
+def get_psn_library(play_status: str | None = None, limit: int = 100) -> dict:
+    """Return the user's game library and play states; this tool does not recommend games."""
+    allowed = {"completed", "in_progress", "not_started"}
+    if play_status is not None and play_status not in allowed:
+        return {"error": {"code": "INVALID_PLAY_STATUS", "message": "Use completed, in_progress, or not_started."}}
+    if limit < 1 or limit > 500:
+        return {"error": {"code": "INVALID_LIMIT", "message": "Limit must be between 1 and 500."}}
+    return services.get_psn_library(play_status=play_status, limit=limit)
 
 @mcp.tool()
-def get_game_prices(game_id: str,region: str="IT") -> dict:
-    """Get fixture-only example prices; these are not live PlayStation Store prices."""
-    return services.get_game_prices(game_id,region) or {"error":{"code":"GAME_NOT_FOUND","message":"Game not found"}}
+def get_psn_wishlist(limit: int = 100) -> dict:
+    """Return the user's PSN wishlist; this tool does not rank or recommend wishlist items."""
+    if limit < 1 or limit > 500:
+        return {"error": {"code": "INVALID_LIMIT", "message": "Limit must be between 1 and 500."}}
+    return services.get_psn_wishlist(limit=limit)
 
 @mcp.tool()
-def recommend_games(platforms: list[str] | None=None,genres: list[str] | None=None,
-                    perspective: str="ANY",difficulty: str="ANY",narrative_importance: str="ANY",
-                    combat_style: list[str] | None=None,reference_games: list[str] | None=None,
-                    exclude_game_ids: list[str] | None=None,region: str="IT",locale: str="it-IT",
-                    limit: int=5) -> dict:
-    """Recommend games based on explicit preferences and catalog metadata."""
-    req=RecommendationRequest(platforms=platforms or [],genres=genres or[],perspective=perspective,
-      difficulty=difficulty,narrative_importance=narrative_importance,combat_style=combat_style or[],
-      reference_games=reference_games or[],exclude_game_ids=exclude_game_ids or[],
-      region=region,locale=locale,limit=limit)
-    return services.recommend_games(req)
+def get_psn_trophies(game_id: str | None = None) -> dict:
+    """Return account trophy totals or trophy progress for one game."""
+    return services.get_psn_trophies(game_id=game_id)
 
-if __name__=="__main__":
+@mcp.tool()
+def get_psn_playtime(game_id: str | None = None) -> dict:
+    """Report playtime data availability. Real PSN playtime access is not yet integrated or verified."""
+    return services.get_psn_playtime(game_id=game_id)
+
+if __name__ == "__main__":
     mcp.run()
