@@ -1,55 +1,77 @@
 <!doctype html>
 <html lang="it">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gaming Advisor · POC demo</title>
-  <style>
-    :root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#20242b;background:#f5f6f8}
-    body{margin:0}.wrap{max-width:980px;margin:36px auto;padding:0 20px}
-    header{margin-bottom:24px}h1{font-size:30px;margin:0 0 8px}p{color:#5d6570;line-height:1.5}
-    .notice{background:#fff7df;border:1px solid #ead9a6;border-radius:10px;padding:12px 14px;font-size:14px}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
-    section,.results{background:white;border:1px solid #e1e4e8;border-radius:12px;padding:18px}
-    h2{font-size:18px;margin:0 0 14px}label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}
-    input,select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd0d7;border-radius:7px;background:white;font:inherit}
-    button{margin-top:14px;padding:10px 15px;border:0;border-radius:7px;background:#20242b;color:white;font-weight:600;cursor:pointer}
-    button:disabled{opacity:.55;cursor:wait}.result-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
-    .item{border-top:1px solid #eceef1;padding:13px 0}.item:first-child{border-top:0}
-    .item h3{margin:0 0 5px;font-size:16px}.meta{font-size:12px;color:#68717c}.desc{margin:7px 0 0;font-size:14px}
-    .score{font-size:12px;background:#edf1f5;padding:4px 7px;border-radius:5px;white-space:nowrap}
-    #status{font-size:13px;color:#68717c;margin:12px 0}.empty{color:#68717c;font-size:14px}
-    @media(max-width:700px){.grid{grid-template-columns:1fr}.wrap{margin:22px auto}}
-  </style>
-</head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaming Advisor · PSN Context Demo</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#20242b;background:#f5f6f8}
+body{margin:0}.wrap{max-width:1040px;margin:34px auto;padding:0 20px}
+h1{font-size:30px;margin:0 0 8px}h2{font-size:18px;margin:0 0 14px}p{color:#5d6570;line-height:1.5}
+.notice{background:#fff7df;border:1px solid #ead9a6;border-radius:10px;padding:13px 15px;font-size:14px;margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+section,.summary-card{background:white;border:1px solid #e1e4e8;border-radius:12px;padding:18px}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.metric{background:white;border:1px solid #e1e4e8;border-radius:10px;padding:14px}.metric strong{display:block;font-size:23px}
+.metric span,.meta{font-size:12px;color:#68717c}.item{border-top:1px solid #eceef1;padding:12px 0}.item:first-child{border-top:0}
+.item h3{margin:0 0 5px;font-size:15px}.meta{font-size:12px}.tag{display:inline-block;background:#edf1f5;padding:3px 7px;border-radius:5px;margin:4px 4px 0 0}
+.status{font-size:13px;color:#68717c;margin:12px 0}.empty{font-size:14px;color:#68717c}
+button{margin:0 6px 6px 0;padding:9px 13px;border:1px solid #cbd0d7;border-radius:7px;background:white;font:inherit;cursor:pointer}
+button.active{background:#20242b;color:white;border-color:#20242b}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,1fr)}.wrap{margin:22px auto}}
+</style></head>
 <body><main class="wrap">
-  <header><h1>Gaming Advisor</h1><p>Demo tecnica del catalogo PlayStation e del motore di raccomandazione.</p>
-  <div class="notice"><strong>Ambiente POC:</strong> contiene 20 giochi sintetici. Prezzi e dati sono dimostrativi, non sono dati live del PlayStation Store. Nessun account PSN è collegato.</div></header>
-  <div class="grid">
-    <section><h2>Cerca nel catalogo</h2>
-      <label for="query">Titolo o descrizione</label><input id="query" placeholder="Es. Horizon">
-      <label for="platform">Piattaforma</label><select id="platform"><option value="">Tutte</option><option>PS5</option><option>PS4</option></select>
-      <button id="search">Cerca giochi</button>
-    </section>
-    <section><h2>Trova giochi adatti</h2>
-      <label for="genre">Genere</label><select id="genre"><option value="">Qualsiasi</option><option>RPG</option><option>ACTION</option><option>ADVENTURE</option><option>PUZZLE</option><option>PLATFORM</option></select>
-      <label for="perspective">Prospettiva</label><select id="perspective"><option>ANY</option><option>THIRD_PERSON</option><option>FIRST_PERSON</option><option>TOP_DOWN</option></select>
-      <label for="difficulty">Difficoltà</label><select id="difficulty"><option>ANY</option><option>EASY</option><option>MEDIUM</option><option>HARD</option></select>
-      <label for="narrative">Importanza della storia</label><select id="narrative"><option>ANY</option><option>LOW</option><option>MEDIUM</option><option>HIGH</option></select>
-      <button id="recommend">Consiglia giochi</button>
-    </section>
-  </div>
-  <section class="results"><div class="result-head"><h2 id="result-title">Risultati</h2><span class="meta" id="count"></span></div><div id="status">Esegui una ricerca o chiedi una raccomandazione.</div><div id="items"><p class="empty">Nessun risultato ancora.</p></div></section>
+<header><h1>Gaming Advisor</h1><p>Contesto personale PlayStation, normalizzato per essere utilizzato da ChatGPT o Claude.</p></header>
+<div class="notice"><strong>POC con dati sintetici.</strong> Il profilo mostrato è simulato: nessun account PSN reale è collegato. Questa applicazione non formula raccomandazioni. La logica di analisi e suggerimento rimane all'assistente AI.</div>
+<div class="summary" id="summary"><div class="metric"><strong>—</strong><span>Caricamento</span></div></div>
+<div class="summary-card">
+<h2>Contesto account</h2><div id="account" class="status">Caricamento…</div>
+<div id="coverage" class="status"></div>
+</div>
+<div style="margin:22px 0 10px">
+<button class="active" data-view="library">Libreria</button>
+<button data-view="wishlist">Wishlist</button>
+<button data-view="trophies">Trofei</button>
+<button data-view="playtime">Tempo di gioco</button>
+</div>
+<div class="grid">
+<section><h2 id="view-title">Libreria PSN</h2><div id="view-status" class="status">Caricamento…</div><div id="items"></div></section>
+<section><h2>Come usa questi dati l'assistente</h2>
+<p>Gaming Advisor restituisce record e stato di disponibilità delle informazioni. ChatGPT o Claude possono interpretarli insieme alla conversazione e alle preferenze espresse dall'utente.</p>
+<p><strong>Nessun punteggio di compatibilità, ordinamento per affinità o algoritmo di raccomandazione viene eseguito dal backend.</strong></p>
+</section>
+</div>
 </main>
 <script>
-const $=id=>document.getElementById(id); const items=$('items');
-function render(data, recommended=false){items.replaceChildren();const rows=data.items||[];$('count').textContent=`${rows.length} risultati`;$('status').textContent=rows.length?'':'Nessun gioco trovato con questi criteri.';
- for(const game of rows){const article=document.createElement('article');article.className='item';const head=document.createElement('div');head.className='result-head';const title=document.createElement('h3');title.textContent=game.title;head.append(title);
- if(recommended){const score=document.createElement('span');score.className='score';score.textContent=`Match ${Math.round((game.match_score||0)*100)}%`;head.append(score)}
- const meta=document.createElement('div');meta.className='meta';meta.textContent=[game.platforms?.join(', '),game.release_date,game.genres?.join(', ')].filter(Boolean).join(' · ');
- article.append(head,meta);if(game.short_description){const desc=document.createElement('p');desc.className='desc';desc.textContent=game.short_description;article.append(desc)}
- if(game.match_reasons){const reasons=document.createElement('p');reasons.className='desc';reasons.textContent='Motivi: '+game.match_reasons.join('; ');article.append(reasons)}items.append(article)}
+const $=id=>document.getElementById(id);
+let context=null;
+async function get(path){const r=await fetch(path);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+function metric(value,label){const d=document.createElement('div');d.className='metric';const n=document.createElement('strong');n.textContent=value;const t=document.createElement('span');t.textContent=label;d.append(n,t);return d}
+function addItem(item,extra=[]){const a=document.createElement('article');a.className='item';const h=document.createElement('h3');h.textContent=item.title||item.game_id;a.append(h);const m=document.createElement('div');m.className='meta';m.textContent=[(item.platforms||[]).join(', '),item.play_status,item.last_played_at?'Ultima sessione: '+item.last_played_at:null,item.added_at?'Aggiunto: '+item.added_at:null].filter(Boolean).join(' · ');a.append(m);for(const x of extra){const s=document.createElement('span');s.className='tag';s.textContent=x;a.append(s)}$('items').append(a)}
+async function load(view='library'){
+ document.querySelectorAll('button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+ $('items').replaceChildren();$('view-status').textContent='Caricamento…';
+ const labels={library:'Libreria PSN',wishlist:'Wishlist PSN',trophies:'Trofei',playtime:'Tempo di gioco'};$('view-title').textContent=labels[view];
+ try{
+  const path={library:'/v1/psn/library',wishlist:'/v1/psn/wishlist',trophies:'/v1/psn/trophies',playtime:'/v1/psn/playtime'}[view];
+  const d=await get(path);
+  if(view==='playtime'){$('view-status').textContent='Non integrato: la disponibilità via fonte Sony autorizzata non è ancora stata verificata.';return}
+  if(view==='trophies'){
+   const t=d.account_totals||{};$('view-status').textContent='Livello '+(t.level??'—')+' · '+(t.total_earned??0)+' trofei ottenuti';
+   for(const g of (d.games||[]))addItem(g,[g.completion_percent+'% completamento','P '+g.earned.platinum,'G '+g.earned.gold,'S '+g.earned.silver,'B '+g.earned.bronze]);return
+  }
+  $('view-status').textContent=d.total+' elementi · dati simulati';
+  for(const x of d.items||[])addItem(x,view==='library'?[x.trophy_progress_percent+'% trofei']:[]);
+ }catch(e){$('view-status').textContent='Errore: '+e.message}
 }
-async function post(path,body){const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!response.ok)throw new Error(`Errore HTTP ${response.status}`);return response.json()}
-$('search').addEventListener('click',async()=>{const button=$('search');button.disabled=true;$('status').textContent='Ricerca in corso…';try{const data=await post('/v1/games/search',{query:$('query').value||null,platforms:$('platform').value?[$('platform').value]:[],limit:20});$('result-title').textContent='Risultati della ricerca';render(data)}catch(error){$('status').textContent=error.message}finally{button.disabled=false}});
-$('recommend').addEventListener('click',async()=>{const button=$('recommend');button.disabled=true;$('status').textContent='Sto preparando i suggerimenti…';try{const data=await post('/v1/recommendations',{genres:$('genre').value?[$('genre').value]:[],perspective:$('perspective').value,difficulty:$('difficulty').value,narrative_importance:$('narrative').value,limit:10});$('result-title').textContent='Giochi consigliati';render(data,true)}catch(error){$('status').textContent=error.message}finally{button.disabled=false}});
-</script></main></body></html>
+async function init(){
+ try{
+  context=await get('/v1/psn/context');const s=context.summary;
+  $('summary').replaceChildren(metric(s.library_items,'Giochi in libreria'),metric(s.completed_games,'Completati'),metric(s.wishlist_items,'Wishlist'),metric(s.trophies.total_earned,'Trofei ottenuti'));
+  $('account').textContent='Online ID: '+context.account.online_id+' · Regione: '+context.account.region+' · Connessione: simulata';
+  $('coverage').textContent='Copertura dati: Libreria e wishlist simulate · Trofei simulati · Playtime non integrato';
+  await load('library');
+ }catch(e){$('account').textContent='Errore: '+e.message}
+}
+document.querySelectorAll('button[data-view]').forEach(b=>b.addEventListener('click',()=>load(b.dataset.view)));
+init();
+</script></body></html>
