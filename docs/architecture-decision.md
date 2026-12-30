@@ -54,7 +54,9 @@ The first four return labelled synthetic records. Playtime explicitly reports `n
 
 ## Sony integration gates
 
-Do not implement production PSN access until the access method, legal basis, permitted fields and technical stability are sufficiently verified. Wishlist access is a critical dependency; public-profile data or third-party synchronization must not be assumed to provide it. Never request a Sony password in chat or commit an NPSSO token.
+Do not implement production PSN access until the access method, legal basis, permitted fields and technical stability are sufficiently verified. Sony documents Authorized Apps and a user-driven data export, while public PSN OAuth documentation is restricted to approved partners according to the cited third-party integration guide. This does not confirm that the required product data scopes are available to Gaming Advisor.
+
+Wishlist access is a critical dependency; public-profile data or third-party synchronization must not be assumed to provide it. Never request a Sony password in chat or commit an NPSSO token.
 
 For each data domain, record:
 - whether Sony/PSN exposes it through an authorized path;
