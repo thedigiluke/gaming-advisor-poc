@@ -1,0 +1,68 @@
+[
+  {
+    "case_id": "REC-001",
+    "description": "Third-person narrative RPG, medium difficulty",
+    "request": {"platforms": ["PS5"], "genres": ["RPG"], "perspective": "THIRD_PERSON", "difficulty": "MEDIUM", "narrative_importance": "HIGH", "limit": 5},
+    "must_exclude": ["gc_007", "gc_009", "gc_020"],
+    "must_include_any": ["gc_002", "gc_006", "gc_012"]
+  },
+  {
+    "case_id": "REC-002",
+    "description": "Third-person action adventure, medium difficulty",
+    "request": {"platforms": ["PS5"], "genres": ["ACTION", "ADVENTURE"], "perspective": "THIRD_PERSON", "difficulty": "MEDIUM", "limit": 10},
+    "must_exclude": ["gc_007"],
+    "must_include_any": ["gc_001", "gc_003", "gc_008", "gc_011", "gc_016"]
+  },
+  {
+    "case_id": "REC-003",
+    "description": "Stealth-focused adventure",
+    "request": {"platforms": ["PS5"], "genres": ["ADVENTURE"], "combat_style": ["STEALTH"], "perspective": "THIRD_PERSON", "limit": 10},
+    "must_exclude": ["gc_007"],
+    "must_include_any": ["gc_004", "gc_005", "gc_008", "gc_018", "gc_019"]
+  },
+  {
+    "case_id": "REC-004",
+    "description": "Easy third-person action game",
+    "request": {"platforms": ["PS5"], "genres": ["ACTION"], "perspective": "THIRD_PERSON", "difficulty": "EASY", "limit": 10},
+    "must_exclude": ["gc_009", "gc_015", "gc_020"],
+    "must_include_any": ["gc_014", "gc_017"]
+  },
+  {
+    "case_id": "REC-005",
+    "description": "Avoid first-person games",
+    "request": {"platforms": ["PS5"], "perspective": "THIRD_PERSON", "limit": 10},
+    "must_exclude": ["gc_007"]
+  },
+  {
+    "case_id": "REC-006",
+    "description": "Exclude games already owned or played",
+    "request": {"platforms": ["PS5"], "genres": ["ACTION", "ADVENTURE"], "exclude_game_ids": ["gc_001", "gc_003", "gc_004"], "limit": 10},
+    "must_exclude": ["gc_001", "gc_003", "gc_004"]
+  },
+  {
+    "case_id": "REC-007",
+    "description": "Turn-based RPG combat",
+    "request": {"platforms": ["PS5"], "genres": ["RPG"], "combat_style": ["TURN_BASED"], "limit": 10},
+    "must_include_any": ["gc_012"],
+    "must_exclude": ["gc_002", "gc_006", "gc_007", "gc_013", "gc_020"]
+  },
+  {
+    "case_id": "REC-008",
+    "description": "PS4-compatible games only",
+    "request": {"platforms": ["PS4"], "genres": ["ACTION", "ADVENTURE"], "limit": 10},
+    "must_exclude": ["gc_002", "gc_004", "gc_005", "gc_011", "gc_012", "gc_013", "gc_014", "gc_015", "gc_016", "gc_020"]
+  },
+  {
+    "case_id": "REC-009",
+    "description": "High narrative emphasis",
+    "request": {"platforms": ["PS5"], "narrative_importance": "HIGH", "limit": 10},
+    "must_include_any": ["gc_001", "gc_002", "gc_003", "gc_004", "gc_005", "gc_006", "gc_008", "gc_011", "gc_012", "gc_016", "gc_018"]
+  },
+  {
+    "case_id": "REC-010",
+    "description": "Recommendations based on a reference game",
+    "request": {"platforms": ["PS5"], "reference_games": ["gc_003"], "limit": 10},
+    "must_exclude": ["gc_003"],
+    "must_include_any": ["gc_001", "gc_008", "gc_011", "gc_016"]
+  }
+]
