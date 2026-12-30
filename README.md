@@ -35,7 +35,7 @@ pip install -e ".[dev]"
 uvicorn gaming_catalog.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open the demo at http://127.0.0.1:8000/demo, health at http://127.0.0.1:8000/health, and REST context endpoints under http://127.0.0.1:8000/v1/psn/.
+Open the Free catalog demo at http://127.0.0.1:8000/demo, the Premium PSN-context preview at http://127.0.0.1:8000/demo/premium, health at http://127.0.0.1:8000/health, and Free catalog endpoints under http://127.0.0.1:8000/v1/catalog/ and Premium-preview context endpoints under http://127.0.0.1:8000/v1/psn/.
 
 See [architecture decision](docs/architecture-decision.md) and [PSN data capability matrix](docs/psn-data-capability-matrix.md) for the approved responsibility split and outstanding integration checks.\n\n## REST endpoints
 
@@ -57,7 +57,7 @@ The SDK's host allowlist protects against DNS rebinding. Locally localhost is al
 pytest -q
 ```
 
-The tests verify data-contract consistency, mock-data transparency, filtering, and the MCP tool registry. They do not prove Sony API access.
+The tests verify public-catalog search and filters, synthetic-price labelling, PSN-context data contracts, and the MCP tool registry. They do not prove Sony API access or current PlayStation Store pricing.
 
 ## Deploy to Railway
 
