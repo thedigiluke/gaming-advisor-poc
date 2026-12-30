@@ -37,7 +37,7 @@ uvicorn gaming_catalog.api:app --host 127.0.0.1 --port 8000
 
 Open the demo at http://127.0.0.1:8000/demo, health at http://127.0.0.1:8000/health, and REST context endpoints under http://127.0.0.1:8000/v1/psn/.
 
-## REST endpoints
+See [architecture decision](docs/architecture-decision.md) and [PSN data capability matrix](docs/psn-data-capability-matrix.md) for the approved responsibility split and outstanding integration checks.\n\n## REST endpoints
 
 - `GET /v1/psn/context` — consolidated profile and source-coverage metadata.
 - `GET /v1/psn/library` — library records, optionally filtered by play state.
