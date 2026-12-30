@@ -3,11 +3,8 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 from contextlib import asynccontextmanager
 import os
-from .models import SearchRequest, RecommendationRequest
 from . import services
 
-# MCP is a required deployment dependency. The guarded import keeps the REST/demo
-# surface runnable in restricted development environments where PyPI is unreachable.
 try:
     from .mcp_server import mcp
     from mcp.server.transport_security import TransportSecuritySettings
@@ -37,9 +34,15 @@ async def lifespan(app):
         yield
 
 
-app=FastAPI(title="Gaming Advisor API",version="0.3.0",
- description="POC API using synthetic fixture data only. No live PlayStation provider is connected.",
- lifespan=lifespan)
+app = FastAPI(
+    title="Gaming Advisor Context API",
+    version="0.4.0",
+    description=(
+        "Read-only PSN user-context provider POC. ChatGPT/Claude own all "
+        "recommendation reasoning. Current responses use synthetic fixtures only."
+    ),
+    lifespan=lifespan,
+)
 
 @app.get("/demo", include_in_schema=False)
 def demo():
@@ -47,31 +50,44 @@ def demo():
 
 @app.get("/health")
 def health():
-    return {"status":"ok","environment":"poc","data_source":"synthetic_fixture","mcp":"available" if MCP_AVAILABLE else "sdk_not_installed"}
+    return {
+        "status": "ok",
+        "environment": "poc",
+        "data_source": "synthetic_psn_fixture",
+        "recommendation_engine": False,
+        "mcp": "available" if MCP_AVAILABLE else "sdk_not_installed",
+    }
 
-@app.post("/v1/games/search")
-def search(req: SearchRequest):
-    try: return services.search_games(req)
-    except ValueError as exc:
-        raise HTTPException(status_code=400,detail={"code":"INVALID_ARGUMENT","message":str(exc)})
+@app.get("/v1/psn/context")
+def psn_context():
+    return services.get_psn_context()
 
-@app.get("/v1/games/{game_id}")
-def details(game_id: str,region: str="IT",locale: str="it-IT"):
-    result=services.get_game_details(game_id,region,locale)
-    if result is None: raise HTTPException(status_code=404,detail={"code":"GAME_NOT_FOUND","message":"Game not found"})
+@app.get("/v1/psn/library")
+def psn_library(play_status: str | None = None, limit: int = 100):
+    allowed = {"completed", "in_progress", "not_started"}
+    if play_status is not None and play_status not in allowed:
+        raise HTTPException(status_code=400, detail={"code":"INVALID_PLAY_STATUS","message":"Use completed, in_progress, or not_started."})
+    if limit < 1 or limit > 500:
+        raise HTTPException(status_code=400, detail={"code":"INVALID_LIMIT","message":"Limit must be between 1 and 500."})
+    return services.get_psn_library(play_status=play_status, limit=limit)
+
+@app.get("/v1/psn/wishlist")
+def psn_wishlist(limit: int = 100):
+    if limit < 1 or limit > 500:
+        raise HTTPException(status_code=400, detail={"code":"INVALID_LIMIT","message":"Limit must be between 1 and 500."})
+    return services.get_psn_wishlist(limit=limit)
+
+@app.get("/v1/psn/trophies")
+def psn_trophies(game_id: str | None = None):
+    result = services.get_psn_trophies(game_id=game_id)
+    if "error" in result:
+        raise HTTPException(status_code=404, detail=result["error"])
     return result
 
-@app.get("/v1/games/{game_id}/prices")
-def prices(game_id: str,region: str="IT"):
-    result=services.get_game_prices(game_id,region)
-    if result is None: raise HTTPException(status_code=404,detail={"code":"GAME_NOT_FOUND","message":"Game not found"})
-    return result
+@app.get("/v1/psn/playtime")
+def psn_playtime(game_id: str | None = None):
+    return services.get_psn_playtime(game_id=game_id)
 
-@app.post("/v1/recommendations")
-def recommendations(req: RecommendationRequest):
-    return services.recommend_games(req)
-
-# Mount MCP after the REST routes: the root mount matches every remaining path.
 if MCP_AVAILABLE:
     mcp_http_app = mcp.streamable_http_app(
         transport_security=TransportSecuritySettings(allowed_hosts=_mcp_allowed_hosts())
