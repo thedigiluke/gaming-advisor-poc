@@ -1,5 +1,5 @@
 from mcp.server import MCPServer
-from . import services
+from . import services, catalog
 
 mcp = MCPServer(
     "Gaming Advisor",
