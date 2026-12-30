@@ -19,11 +19,9 @@ jobs:
         run: python -m pip install --upgrade pip && pip install -e ".[dev]"
       - name: Verify MCP SDK import
         run: python -c "from gaming_catalog.api import MCP_AVAILABLE; assert MCP_AVAILABLE, 'MCP SDK is required for deployment'; print('MCP SDK import OK')"
-      - name: Run test suite
+      - name: Run context-provider test suite
         run: pytest -q
-      - name: Run recommendation acceptance benchmark
-        run: python benchmark/run_benchmark.py
-      - name: Verify MCP tool registry
+      - name: Verify MCP exposes context tools only
         run: pytest -q tests/test_mcp.py
       - name: Build deployment image
         run: docker build -t gaming-advisor-poc:ci .
