@@ -1,88 +1,80 @@
-from datetime import date
-from .fixtures import GAMES
+from datetime import datetime, timezone
+from .fixtures import GAMES, PRICES
 from .models import SearchRequest, RecommendationRequest
 
-def _year(value: str) -> int:
-    return date.fromisoformat(value).year
+def search_games(req: SearchRequest):
+    if not (req.query or req.platforms or req.genres or req.release_year_from or req.release_year_to):
+        raise ValueError("At least one search term or filter is required.")
+    query=(req.query or "").casefold()
+    rows=[]
+    for game in GAMES:
+        if query and query not in game["title"].casefold() and query not in game["short_description"].casefold():
+            continue
+        if req.platforms and not set(req.platforms).intersection(game["platforms"]):
+            continue
+        if req.genres and not set(x.upper() for x in req.genres).intersection(game["genres"]):
+            continue
+        year=int(game["release_date"][:4])
+        if req.release_year_from and year < req.release_year_from: continue
+        if req.release_year_to and year > req.release_year_to: continue
+        rows.append({k:game[k] for k in ("game_id","title","platforms","genres","release_date","short_description")} | {"data_quality":"fixture"})
+    return {"items":rows[:req.limit],"next_cursor":None,"request_id":"local-poc"}
 
-def search_games(req: SearchRequest) -> dict:
-    if not any([req.query, req.platforms, req.genres, req.release_year_from, req.release_year_to]):
-        raise ValueError("Provide at least one search term or filter.")
-    rows = GAMES
-    if req.query:
-        q = req.query.casefold()
-        rows = [g for g in rows if q in g["title"].casefold() or q in g["short_description"].casefold()]
-    if req.platforms:
-        rows = [g for g in rows if set(req.platforms).intersection(g["platforms"])]
-    if req.genres:
-        rows = [g for g in rows if set(req.genres).intersection(g["genres"])]
-    if req.release_year_from:
-        rows = [g for g in rows if _year(g["release_date"]) >= req.release_year_from]
-    if req.release_year_to:
-        rows = [g for g in rows if _year(g["release_date"]) <= req.release_year_to]
-    return {"items": rows[:req.limit], "total": len(rows), "region": req.region, "locale": req.locale, "data_status": "fixture"}
+def get_game_details(game_id: str, region: str="IT", locale: str="it-IT"):
+    game=next((x for x in GAMES if x["game_id"]==game_id),None)
+    if game is None: return None
+    return {
+      "game_id":game["game_id"],"title":game["title"],"description":game["short_description"],
+      "platforms":game["platforms"],"genres":game["genres"],"publisher":"Synthetic fixture",
+      "developer":"Synthetic fixture","release_date":game["release_date"],"age_rating":None,
+      "source":{"provider":"synthetic-fixture","attribution_required":False,
+                "observed_at":datetime.now(timezone.utc).isoformat(),"data_quality":"fixture"}
+    }
 
-def get_game_details(game_id: str, region: str = "IT", locale: str = "it-IT") -> dict | None:
-    game = next((g for g in GAMES if g["game_id"] == game_id), None)
-    if not game:
-        return None
-    return {**game, "region": region, "locale": locale, "data_status": "fixture"}
+def get_game_prices(game_id: str, region: str="IT"):
+    if not any(x["game_id"]==game_id for x in GAMES): return None
+    price=PRICES.get(game_id)
+    offers=[]
+    if price:
+        offers=[{**price,"observed_at":datetime.now(timezone.utc).isoformat(),"is_fixture":True,"purchase_url":None}]
+    return {"game_id":game_id,"region":region,"currency":"EUR","offers":offers,
+            "data_status":"fixture" if offers else "fixture_no_offer"}
 
-def get_game_prices(game_id: str, region: str = "IT") -> dict | None:
-    game = next((g for g in GAMES if g["game_id"] == game_id), None)
-    if not game:
-        return None
-    # Fictional values are intentionally marked as fixture data in every offer.
-    return {"game_id": game_id, "region": region, "data_status": "fixture", "offers": [
-        {"store": "PlayStation Store (example)", "edition": "Standard", "price": 49.99, "currency": "EUR", "is_fixture": True},
-        {"store": "Retailer (example)", "edition": "Standard", "price": 39.99, "currency": "EUR", "is_fixture": True},
-    ]}
-
-def recommend_games(req: RecommendationRequest) -> dict:
-    rows = [g for g in GAMES if not req.platforms or set(req.platforms).intersection(g["platforms"])]
-    if req.genres:
-        rows = [g for g in rows if set(req.genres).intersection(g["genres"])]
-    if req.perspective != "ANY":
-        rows = [g for g in rows if g["perspective"] == req.perspective]
-    if req.difficulty != "ANY":
-        rows = [g for g in rows if g["difficulty"] == req.difficulty]
-    if req.narrative_importance != "ANY":
-        rows = [g for g in rows if g["narrative"] == req.narrative_importance]
-    if req.combat_style:
-        rows = [g for g in rows if set(req.combat_style).intersection(g["combat"])]
-    if req.exclude_game_ids:
-        rows = [g for g in rows if g["game_id"] not in req.exclude_game_ids]
-    reference = [g for g in GAMES if g["game_id"] in req.reference_games]
-    scored = []
-    for game in rows:
-        score = 0.0
-        reasons = []
-        if req.reference_games and reference:
-            shared = set(game["genres"]).intersection(*(set(r["genres"]) for r in reference))
-            if shared:
-                score += 0.35
-                reasons.append("Shares genre with a reference game")
-            if game["perspective"] == reference[0]["perspective"]:
-                score += 0.2
-                reasons.append("Similar perspective")
-            if game["narrative"] == reference[0]["narrative"]:
-                score += 0.15
-                reasons.append("Similar narrative emphasis")
-        if req.genres and set(game["genres"]).intersection(req.genres):
-            score += 0.2
-            reasons.append("Matches selected genre")
+def recommend_games(req: RecommendationRequest):
+    excluded=set(req.exclude_game_ids)
+    candidates=[]
+    reference_titles=[x["title"] for x in GAMES if x["game_id"] in req.reference_games]
+    for game in GAMES:
+        if game["game_id"] in excluded or game["game_id"] in req.reference_games: continue
+        if req.platforms and not set(req.platforms).intersection(game["platforms"]): continue
+        score=0.0; reasons=[]; caveats=[]
+        if req.genres:
+            overlap=set(x.upper() for x in req.genres).intersection(game["genres"])
+            if not overlap: continue
+            score+=0.30; reasons.append("Matches requested genre: "+", ".join(sorted(overlap)))
         if req.perspective != "ANY":
-            score += 0.15
-            reasons.append("Matches selected perspective")
+            if game["perspective"] != req.perspective: continue
+            score+=0.20; reasons.append("Matches requested camera perspective")
         if req.difficulty != "ANY":
-            score += 0.1
-            reasons.append("Matches selected difficulty")
+            if game["difficulty"] == req.difficulty:
+                score+=0.20; reasons.append("Matches requested difficulty")
+            elif req.difficulty in ("EASY","HARD"):
+                continue
+            else:
+                caveats.append("Difficulty differs from requested preference")
         if req.narrative_importance != "ANY":
-            score += 0.1
-            reasons.append("Matches narrative preference")
-        if not reasons:
-            reasons.append("Matches platform availability")
-        scored.append({**game, "match_score": min(score, 1.0), "match_reasons": reasons})
-    scored.sort(key=lambda x: (-x["match_score"], x["title"]))
-    return {"items": scored[:req.limit], "total": len(scored), "region": req.region, "locale": req.locale, "data_status": "fixture"}
-
+            if game["narrative"] == req.narrative_importance:
+                score+=0.20; reasons.append("Matches requested narrative emphasis")
+            elif req.narrative_importance=="HIGH" and game["narrative"]=="MEDIUM":
+                score+=0.08; caveats.append("Narrative emphasis is medium, not high")
+        if req.combat_style:
+            overlap=set(req.combat_style).intersection(game["combat"])
+            if not overlap: continue
+            score+=0.10; reasons.append("Matches requested combat style")
+        if req.reference_games:
+            score+=0.10; reasons.append("Compared with reference game(s): "+", ".join(reference_titles))
+        if not reasons: reasons.append("Matches the available platform and catalog filters")
+        candidates.append({"game_id":game["game_id"],"title":game["title"],"match_score":round(min(score,1.0),2),
+                            "match_reasons":reasons,"caveats":caveats})
+    candidates.sort(key=lambda x:(x["match_score"],x["title"]),reverse=True)
+    return {"items":candidates[:req.limit],"profile_basis":"conversation_preferences","request_id":"local-poc"}
