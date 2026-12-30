@@ -1,8 +1,8 @@
-"""MCP tool contract: Gaming Advisor exposes user data only, not recommendations."""
+"""MCP tool contract: Gaming Advisor exposes public catalog and PSN context data only."""
 import asyncio
 import pytest
 
-def test_mcp_server_registers_context_tools_only():
+def test_mcp_server_registers_data_provider_tools_only():
     from gaming_catalog.api import MCP_AVAILABLE
     if not MCP_AVAILABLE:
         pytest.skip("MCP SDK not installed in this local environment")
@@ -10,6 +10,8 @@ def test_mcp_server_registers_context_tools_only():
     tools=asyncio.run(mcp.list_tools())
     names={tool.name for tool in tools}
     assert names == {
+        "search_catalog_games",
+        "get_catalog_game_details",
         "get_psn_context",
         "get_psn_library",
         "get_psn_wishlist",
