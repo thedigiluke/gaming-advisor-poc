@@ -23,3 +23,7 @@ jobs:
         run: pytest -q
       - name: Run recommendation acceptance benchmark
         run: python benchmark/run_benchmark.py
+      - name: Verify MCP tool registry
+        run: pytest -q tests/test_mcp.py
+      - name: Build deployment image
+        run: docker build -t gaming-advisor-poc:ci .
