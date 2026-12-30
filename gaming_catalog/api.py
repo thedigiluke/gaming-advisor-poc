@@ -58,7 +58,8 @@ def health():
         "status": "ok",
         "environment": "poc",
         "data_source": "synthetic_psn_fixture",
-        "recommendation_engine": False,\n        "free_catalog": "synthetic_fixture",
+        "recommendation_engine": False,
+        "free_catalog": "synthetic_fixture",
         "mcp": "available" if MCP_AVAILABLE else "sdk_not_installed",
     }
 
