@@ -3,7 +3,7 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 from contextlib import asynccontextmanager
 import os
-from . import services
+from . import services, catalog
 
 try:
     from .mcp_server import mcp
@@ -46,6 +46,10 @@ app = FastAPI(
 
 @app.get("/demo", include_in_schema=False)
 def demo():
+    return FileResponse(Path(__file__).parent / "static" / "free-demo.html")
+
+@app.get("/demo/premium", include_in_schema=False)
+def premium_demo():
     return FileResponse(Path(__file__).parent / "static" / "demo.html")
 
 @app.get("/health")
@@ -54,9 +58,29 @@ def health():
         "status": "ok",
         "environment": "poc",
         "data_source": "synthetic_psn_fixture",
-        "recommendation_engine": False,
+        "recommendation_engine": False,\n        "free_catalog": "synthetic_fixture",
         "mcp": "available" if MCP_AVAILABLE else "sdk_not_installed",
     }
+
+@app.get("/v1/catalog/games")
+def catalog_games(q: str | None = None, platform: str | None = None,
+                  genre: str | None = None, year: int | None = None,
+                  limit: int = 50):
+    if platform is not None and platform.upper() not in {"PS4", "PS5"}:
+        raise HTTPException(status_code=400, detail={"code":"INVALID_PLATFORM","message":"Use PS4 or PS5."})
+    if year is not None and (year < 1970 or year > 2100):
+        raise HTTPException(status_code=400, detail={"code":"INVALID_YEAR","message":"Year must be between 1970 and 2100."})
+    if limit < 1 or limit > 100:
+        raise HTTPException(status_code=400, detail={"code":"INVALID_LIMIT","message":"Limit must be between 1 and 100."})
+    return catalog.search_catalog_games(query=q, platform=platform, genre=genre,
+                                         release_year=year, limit=limit)
+
+@app.get("/v1/catalog/games/{game_id}")
+def catalog_game_details(game_id: str):
+    result = catalog.get_catalog_game_details(game_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail={"code":"GAME_NOT_FOUND","message":"Catalog game not found."})
+    return result
 
 @app.get("/v1/psn/context")
 def psn_context():
