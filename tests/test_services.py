@@ -1,31 +1,35 @@
-from gaming_catalog.models import SearchRequest, RecommendationRequest
 from gaming_catalog import services
-from gaming_catalog.fixtures import GAMES
 
-def test_search_by_title():
-    result=services.search_games(SearchRequest(query="horizon",platforms=["PS5"]))
-    assert result["items"][0]["game_id"]=="gc_001"
+def test_context_counts_match_underlying_fixture_data():
+    context=services.get_psn_context()
+    library=services.get_psn_library()
+    wishlist=services.get_psn_wishlist()
+    assert context["summary"]["library_items"]==library["total"]
+    assert context["summary"]["wishlist_items"]==wishlist["total"]
 
-def test_search_requires_query_or_filter():
-    try:
-        services.search_games(SearchRequest())
-        assert False
-    except ValueError:
-        pass
+def test_library_filter_is_data_filter_only():
+    all_items=services.get_psn_library()
+    completed=services.get_psn_library(play_status="completed")
+    assert completed["total"]==context_completed_count(all_items["items"])
+    assert all(item["play_status"]=="completed" for item in completed["items"])
 
-def test_details_found_and_missing():
-    assert services.get_game_details("gc_001")["title"]=="Horizon Forbidden West"
-    assert services.get_game_details("missing") is None
+def context_completed_count(items):
+    return sum(item["play_status"]=="completed" for item in items)
 
-def test_prices_are_fixture():
-    result=services.get_game_prices("gc_001")
-    assert result["offers"][0]["is_fixture"] is True
-    assert result["data_status"]=="fixture"
+def test_wishlist_contains_original_records_without_scores():
+    result=services.get_psn_wishlist()
+    assert result["total"]==4
+    assert all("match_score" not in item and "recommendation_score" not in item for item in result["items"])
 
-def test_recommendations_respect_platform_and_exclusions():
-    req=RecommendationRequest(platforms=["PS5"],genres=["RPG"],perspective="THIRD_PERSON",
-      difficulty="MEDIUM",narrative_importance="HIGH",exclude_game_ids=["gc_002"],limit=5)
-    result=services.recommend_games(req)
-    ids={x["game_id"] for x in result["items"]}
-    assert "gc_002" not in ids
-    assert all("PS5" in next(g for g in GAMES if g["game_id"]==gid)["platforms"] for gid in ids)
+def test_trophy_details_can_be_read_per_game():
+    result=services.get_psn_trophies("psn_001")
+    assert result["item"]["completion_percent"]==100
+
+def test_trophy_unknown_game_is_explicit():
+    result=services.get_psn_trophies("missing")
+    assert result["error"]["code"]=="TROPHY_DATA_NOT_FOUND"
+
+def test_playtime_is_not_fabricated():
+    result=services.get_psn_playtime()
+    assert result["availability"]=="not_integrated"
+    assert result["items"]==[]
