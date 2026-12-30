@@ -1,56 +1,68 @@
-# Gaming Advisor — POC v0.3
+# Gaming Advisor — POC v0.4
 
-AI-first PlayStation game discovery proof of concept. The repository contains an interactive web demo, a FastAPI REST API, and a Model Context Protocol (MCP) Streamable HTTP endpoint backed by the same application services.
+AI-first PSN user-context provider for ChatGPT and Claude.
 
-## Current scope
+## Architectural responsibility
 
-- Synthetic PlayStation 4/5 fixture catalog (20 sample records).
-- Search and filtering by title, platform, genre, and release year.
-- Game details and clearly labelled example prices.
-- Deterministic recommendations with explicit preference filters and match reasons.
-- Four MCP tools: `search_games`, `get_game_details`, `get_game_prices`, `recommend_games`.
-- Ten deterministic benchmark acceptance scenarios.
+**Gaming Advisor supplies data. The host AI assistant supplies all reasoning and recommendations.**
 
-## Explicit limitations
+Gaming Advisor does not decide which games fit a user, generate suggestions, score similarity, rank candidates, or implement a recommendation algorithm. ChatGPT or Claude retrieves the user's normalized PSN context through MCP and decides how to interpret it using the conversation and the user's stated preferences.
 
-- No live PlayStation Store feed; all fixture prices are fictional and are not current offers.
-- No Sony/PSN authentication, NPSSO, wishlist, library, trophies, or personal data.
-- No provider integration with PS Deals or PlatPrices pending written authorization.
-- No user accounts, billing, Premium entitlement, or cross-assistant identity yet.
-- The benchmark checks deterministic rules and contract behavior, not subjective recommendation quality.
+## Current POC scope
+
+- Consolidated PSN context snapshot.
+- User library and per-game play state.
+- PSN wishlist.
+- Account trophy totals and per-game trophy progress.
+- Explicit playtime availability response (not integrated/verified).
+- Five read-only MCP tools: `get_psn_context`, `get_psn_library`, `get_psn_wishlist`, `get_psn_trophies`, `get_psn_playtime`.
+- REST endpoints and a web demo for manual verification.
+
+## Data and authorization status
+
+All data currently returned are **synthetic fixtures** used to validate contracts and AI-tool interaction. No Sony account is connected. The POC does not accept PSN passwords or NPSSO tokens.
+
+A production PSN adapter must only be implemented after an authorized and supportable access method is established. The exact availability of library, wishlist, trophy details and playtime must be verified independently. In particular, playtime is deliberately reported as not integrated rather than fabricated.
 
 ## Run locally
 
-Python 3.11+ is required.
+Python 3.11+:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate  # macOS/Linux; Windows: .venv\Scripts\activate
+source .venv/bin/activate  # macOS/Linux; Windows: .venv\\Scripts\\activate
 pip install -e ".[dev]"
 uvicorn gaming_catalog.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open the demo at http://127.0.0.1:8000/demo, API docs at http://127.0.0.1:8000/docs, and health at http://127.0.0.1:8000/health. MCP Streamable HTTP is exposed at http://127.0.0.1:8000/mcp.
+Open the demo at http://127.0.0.1:8000/demo, health at http://127.0.0.1:8000/health, and REST context endpoints under http://127.0.0.1:8000/v1/psn/.
+
+## REST endpoints
+
+- `GET /v1/psn/context` — consolidated profile and source-coverage metadata.
+- `GET /v1/psn/library` — library records, optionally filtered by play state.
+- `GET /v1/psn/wishlist` — wishlist records.
+- `GET /v1/psn/trophies` — account trophy totals and per-game progress; optional `game_id`.
+- `GET /v1/psn/playtime` — explicit availability response; currently not integrated.
 
 ## MCP tools
 
-The MCP server exposes `search_games`, `get_game_details`, `get_game_prices`, and `recommend_games`. The REST adapter and MCP adapter call the same service functions.
+The same five read-only operations are exposed over MCP Streamable HTTP at `/mcp`. They return data; they do not recommend or rank games.
 
-The MCP SDK uses a host allowlist to protect against DNS rebinding. Locally, localhost is allowed by default. In Railway, the service reads `RAILWAY_PUBLIC_DOMAIN`; alternatively set `MCP_ALLOWED_HOSTS` to a comma-separated list of exact hostnames (with `hostname:*` entries when ports vary). Do not use a wildcard hostname.
+The SDK's host allowlist protects against DNS rebinding. Locally localhost is allowed. Railway deployment derives the public hostname from `RAILWAY_PUBLIC_DOMAIN`; alternatively set `MCP_ALLOWED_HOSTS` to exact allowed hosts. Do not use wildcard hostnames.
 
-## Test and benchmark
+## Tests
 
 ```bash
 pytest -q
-python benchmark/run_benchmark.py
 ```
+
+The tests verify data-contract consistency, mock-data transparency, filtering, and the MCP tool registry. They do not prove Sony API access.
 
 ## Deploy to Railway
 
-The repository includes a Dockerfile and `railway.json`. Create a Railway project, deploy this GitHub repository, and enable a public domain. The app binds to Railway's `PORT` environment variable. The `/health` endpoint is the configured health check.
+Dockerfile and `railway.json` are included. Deployment has not yet been performed. Costs and trial eligibility must be checked in the Railway workspace first.
 
-Deployment is prepared but has not yet been performed. Hosting cost and trial eligibility must be checked in the Railway account before enabling paid usage.
+## Security
 
-## Data, credentials, and security
-
-Never commit Sony passwords, NPSSO tokens, API keys, `.env` files, or other credentials. Use the platform's secret/environment-variable facility for secrets. Current fixtures are synthetic and contain no user data.
+Never commit PSN credentials, NPSSO, API keys, or `.env` files. Production credentials must be stored as platform secrets. Current fixtures contain no real personal data.
